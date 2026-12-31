@@ -50,6 +50,12 @@ jobs:
           include ':app'
           EOF
 
+          cat <<'EOF' > android-admin/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF
+
           cat <<'EOF' > android-admin/build.gradle
           buildscript {
             repositories { google(); mavenCentral() }
