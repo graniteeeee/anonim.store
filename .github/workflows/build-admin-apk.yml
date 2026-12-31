@@ -19,7 +19,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      - name: Configure Android SDK
+        run: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
+          CMDLINE="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$CMDLINE" ]; then
+            CMDLINE=$(find "$SDK_DIR/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
+          fi
+
+          if [ -n "$CMDLINE" ]; then
+            yes | "$CMDLINE" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+            yes | "$CMDLINE" --sdk_root="$SDK_DIR" "platforms;android-34" "build-tools;34.0.0" || true
+          fi
 
       - name: Scaffold minimal WebView Android project
         run: |
@@ -27,6 +41,9 @@ jobs:
           mkdir -p android-admin/app/src/main/assets
 
           cp -r admin-webview/* android-admin/app/src/main/assets/
+
+          SDK_DIR="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "sdk.dir=$SDK_DIR" > android-admin/local.properties
 
           cat <<'EOF' > android-admin/settings.gradle
           rootProject.name = "AnonimAdmin"
@@ -109,11 +126,10 @@ jobs:
           }
           EOF
 
-      - name: Generate Gradle wrapper & build debug APK
-        working-directory: android-admin
-        run: |
-          gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
-          ./gradlew assembleDebug --no-daemon
+      - uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: "8.7"
+          arguments: "-p android-admin assembleDebug --no-daemon"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
