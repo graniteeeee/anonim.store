@@ -68,26 +68,42 @@ jobs:
 
           cat <<'EOF' > android-admin/app/build.gradle
           plugins {
-            id 'com.android.application'
+          id 'com.android.application'
           }
           android {
-            namespace 'com.anonim.admin'
+          namespace 'com.anonim.admin'
             compileSdk 34
-            defaultConfig {
-              applicationId "com.anonim.admin"
+          defaultConfig {
+            applicationId "com.anonim.admin"
               minSdk 24
               targetSdk 34
               versionCode 1
               versionName "0.1.0"
-            }
-            buildTypes {
-              debug {
-                debuggable true
+          }
+          buildTypes {
+            debug {
+              debuggable true
               }
             }
           }
           dependencies {
             implementation 'androidx.appcompat:appcompat:1.7.0'
+              constraints {
+            implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22') {
+                because 'kotlin-stdlib-jdk7 is inlined into kotlin-stdlib-1.8.22'
+          }
+            implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22') {
+                because 'kotlin-stdlib-jdk8 is inlined into kotlin-stdlib-1.8.22'
+              }
+            }
+          }
+          configurations.all {
+            resolutionStrategy.eachDependency { details ->
+              if (details.requested.group == 'org.jetbrains.kotlin' && details.requested.name.startsWith('kotlin-stdlib')) {
+                details.useVersion '1.8.22'
+                details.because 'avoid duplicate kotlin stdlib classes'
+              }
+            }
           }
           EOF
 
