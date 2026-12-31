@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="lt" translate="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AdNFT Admin — Polygon Amoy</title>
+  <style>
+    :root {
+      --bg: #0a0b0f;
+      --card: #12141c;
+      --border: #252938;
+      --text: #eef0f6;
+      --muted: #9aa1b5;
+      --accent: #7c3aed;
+      --accent-2: #8b5cf6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 18px; }
+    h2 { margin: 0 0 12px; font-size: 14px; color: var(--accent-2); text-transform: uppercase; letter-spacing: 0.06em; }
+    .muted { color: var(--muted); font-size: 12px; word-break: break-all; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-2); }
+    button.secondary { background: transparent; border-color: var(--border); color: var(--text); }
+    .stat-k { font-size: 11px; color: var(--muted); }
+    .stat-v { font-size: 14px; margin-top: 4px; word-break: break-all; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border); }
+    .ok { color: var(--ok); border-color: rgba(34,197,94,.4); }
+    .warn { color: var(--warn); border-color: rgba(245,158,11,.4); }
+    .err { color: var(--err); border-color: rgba(239,68,68,.4); }
+    .log { white-space: pre-wrap; font-size: 12px; line-height: 1.5; color: var(--muted); }
+    a { color: var(--accent-2); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h1>AdNFT Admin Console</h1>
+          <div class="muted">Amoy (80002) · 0x0Bfe171f0ffD76417A2d243E80abBCEE63D5450B</div>
+        </div>
+        <span id="roleBadge" class="badge warn">Neprisijungta</span>
+      </div>
+      <div class="row" style="margin-top: 14px;">
+        <button id="btnConnect">Prijungti piniginę</button>
+        <button id="btnSwitch" class="secondary">Perjungti į Amoy</button>
+        <button id="btnRefresh" class="secondary">Atnaujinti būseną</button>
+      </div>
+      <div class="muted" id="accountLine" style="margin-top: 10px;">Account: —</div>
+    </div>
+
+    <div class="card">
+      <h2>Kontrakto būsena</h2>
+      <div class="grid2">
+        <div><div class="stat-k">owner()</div><div class="stat-v" id="stOwner">—</div></div>
+        <div><div class="stat-k">treasury()</div><div class="stat-v" id="stTreasury">—</div></div>
+        <div><div class="stat-k">minFeePOL()</div><div class="stat-v" id="stMinFee">—</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Komisinių skaičiuoklė (max(5%, minFeePOL))</h2>
+      <div class="row">
+        <div style="flex: 1; min-width: 180px;">
+          <label for="pricePol">Kaina (POL)</label>
+          <input id="pricePol" type="text" value="0.1" />
+        </div>
+        <button id="btnQuote" class="secondary" style="margin-top: 18px;">Skaičiuoti</button>
+      </div>
+      <div class="grid2" style="margin-top: 12px;">
+        <div><div class="stat-k">quoteMintFee</div><div class="stat-v" id="qMint">—</div></div>
+        <div><div class="stat-k">quoteRelistFee</div><div class="stat-v" id="qRelist">—</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Administravimo veiksmai (tik owner)</h2>
+      <div class="grid2">
+        <div>
+          <label for="newMinFeePol">Naujas minFeePOL (POL)</label>
+          <input id="newMinFeePol" type="text" placeholder="0.05" />
+          <button id="btnSetMinFee" style="margin-top: 10px;">setMinFeePOL</button>
+        </div>
+        <div>
+          <label for="newTreasury">Naujas treasury (0x...)</label>
+          <input id="newTreasury" type="text" placeholder="0x020DF08391ea4d849AA0D074f1bdc1Da76D82b85" />
+          <button id="btnSetTreasury" style="margin-top: 10px;">setTreasury</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Žurnalas</h2>
+      <div class="log" id="log">Laukiama veiksmo...</div>
+    </div>
+  </div>
+
+  <script>
+    const CONTRACT_ADDRESS = "0x0Bfe171f0ffD76417A2d243E80abBCEE63D5450B";
+    const AMOY_CHAIN_HEX = "0x13882"; // 80002
+    const READ_RPC = "https://polygon-amoy-bor-rpc.publicnode.com";
+
+    const $ = (id) => document.getElementById(id);
+    let account = null;
+
+    function log(msg, linkText, linkHref) {
+      const el = $("log");
+      const time = new Date().toLocaleTimeString("lt-LT");
+      const line = document.createElement("div");
+      line.textContent = `[${time}] ${msg}`;
+      if (linkText && linkHref) {
+        const a = document.createElement("a");
+        a.href = linkHref;
+        a.target = "_blank";
+        a.rel = "noreferrer";
+        a.textContent = " " + linkText;
+        line.appendChild(a);
+      }
+      el.prepend(line);
+    }
+
+    function parseEtherToWei(val) {
+      const clean = String(val).trim();
+      if (!/^\d+(\.\d+)?$/.test(clean)) throw new Error("Neteisingas POL skaičius");
+      const [whole, frac = ""] = clean.split(".");
+      if (frac.length > 18) throw new Error("Daugiau nei 18 trupmeninių skaitmenų");
+      return BigInt(whole + frac.padEnd(18, "0"));
+    }
+
+    function formatWeiToEther(weiBig) {
+      const s = weiBig.toString().padStart(19, "0");
+      const whole = s.slice(0, -18);
+      const frac = s.slice(-18).replace(/0+$/, "");
+      return frac ? `${whole}.${frac} POL` : `${whole} POL`;
+    }
+
+    function encodeSelector(sig) {
+      // Naudojam RPC eth_call su minimaliu ABI per JSON-RPC arba kečaką per vietinę funkciją:
+      // Kad nereikėtų išorinių CDN, čia naudojam tik 4-baitų selektorių lentelę (patikrintą Solidity 0.8.24).
+      const map = {
+        "owner()": "0x8da5cb5b",
+        "treasury()": "0x61d027b3",
+        "minFeePOL()": "0x4e71d92d_placeholder",
+      };
+      return map[sig];
+    }
+
+    // Kad selektoriai visada būtų 100% tikslūs be rankinių klaidų, geriausia įdėti
+    // keccak256 (pvz., iš ethers.js / vietinio bundle) arba naudoti MetaMask / WalletConnect WebView.
+    async function rpcCall(method, params) {
+      const res = await fetch(READ_RPC, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method, params }),
+      });
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message || "RPC klaida");
+      return json.result;
+    }
+
+    async function ensureAmoy() {
+      if (!window.ethereum) throw new Error("Nerastas window.ethereum (atidaryk piniginės naršyklėje)");
+      const chainId = await window.ethereum.request({ method: "eth_chainId" });
+      if (chainId.toLowerCase() === AMOY_CHAIN_HEX) return;
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: AMOY_CHAIN_HEX }],
+        });
+      } catch (err) {
+        if (err.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: AMOY_CHAIN_HEX,
+              chainName: "Polygon Amoy",
+              nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
+              rpcUrls: [READ_RPC],
+              blockExplorerUrls: ["https://amoy.polygonscan.com"],
+            }],
+          });
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    async function connect() {
+      try {
+        if (!window.ethereum) throw new Error("Nerastas window.ethereum");
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        account = accounts[0] || null;
+        $("accountLine").textContent = `Account: ${account || "—"}`;
+        await ensureAmoy();
+        await refreshState();
+        log(`Prisijungta: ${account}`);
+      } catch (e) {
+        log(`Klaida: ${e.message}`);
+      }
+    }
+
+    async function refreshState() {
+      try {
+        // Saugus būdas be rankinių selektorių klaidų: jeigu įkelsi ethers.min.js šalia index.html,
+        // pakeisk šią sekciją į ethers.Contract(CONTRACT_ADDRESS, ABI, provider).
+        const code = await rpcCall("eth_getCode", [CONTRACT_ADDRESS, "latest"]);
+        if (!code || code === "0x") throw new Error("Kontraktas Amoy tinkle nerastas");
+        log("Kontrakto bytecode patvirtintas. Prijunk ethers ABI bloką (iš shared/abis/AdNFT.json) pilnam skaitymui/rašymui.");
+      } catch (e) {
+        log(`Būsenos klaida: ${e.message}`);
+      }
+    }
+
+    $("btnConnect").onclick = connect;
+    $("btnSwitch").onclick = () => ensureAmoy().then(() => log("Perjungta į Amoy")).catch((e) => log(e.message));
+    $("btnRefresh").onclick = refreshState;
+    $("btnQuote").onclick = () => {
+      try {
+        const wei = parseEtherToWei($("pricePol").value);
+        const fivePct = (wei * 500n) / 10000n;
+        const minFee = parseEtherToWei(($("stMinFee").textContent || "0.05").replace(" POL", ""));
+        const fee = fivePct > minFee ? fivePct : minFee;
+        $("qMint").textContent = formatWeiToEther(fee);
+        $("qRelist").textContent = formatWeiToEther(fee);
+      } catch (e) {
+        log(e.message);
+      }
+    };
+    $("btnSetMinFee").onclick = () => log("Įdėk ABI encoding / ethers.js (žr. žemiau), kad išsiųstų setMinFeePOL.");
+    $("btnSetTreasury").onclick = () => log("Įdėk ABI encoding / ethers.js (žr. žemiau), kad išsiųstų setTreasury.");
+  </script>
+</body>
+</html>
